@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AcoustiDrain AI — Live Web App (PKM Deteksi Dini Sumbatan Gorong-Gorong)</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">🌊</div>
+      <div>
+        <div class="brand-title">
+          AcoustiDrain AI
+          <span class="brand-badge">LIVE WEB · ZERO INSTALL</span>
+        </div>
+        <div class="brand-sub">Deteksi Dini Sumbatan Gorong-Gorong Berbasis Pola Akustik &amp; Meta-Ensemble (Berjalan Langsung di Browser)</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Navigasi Utama">
+      <button class="nav-btn active" data-tab="live">📡 Live Monitoring</button>
+      <button class="nav-btn" data-tab="dataset">🎙️ Rekam &amp; Dataset PVC</button>
+      <button class="nav-btn" data-tab="train">🧠 Latih &amp; Evaluasi AI</button>
+      <button class="nav-btn" data-tab="batch">📈 Uji Batch &amp; Timeline</button>
+      <button class="nav-btn" data-tab="guide">📘 Panduan Pipa PVC</button>
+    </nav>
+
+    <div class="system-pills">
+      <span class="pill" id="pill-model"><span class="dot"></span><span id="pill-model-text">Menyiapkan AI...</span></span>
+      <span class="pill" id="pill-noise"><span class="dot"></span><span id="pill-noise-text">Noise Filter: Off</span></span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: LIVE MONITORING -->
+    <section id="tab-live" class="tab-panel active">
+      <div class="card control-bar mb-12">
+        <div class="control-group">
+          <button class="btn btn-primary" id="btn-mic-toggle">🎙️ Mulai Mikrofon Live</button>
+          <button class="btn btn-sm" id="btn-alarm-toggle">🔕 Alarm Suara: Off</button>
+          <button class="btn btn-sm" id="btn-reset-tracker">↺ Reset Grafik</button>
+          <button class="btn btn-sm" id="btn-export-csv">⬇️ Export Log CSV</button>
+        </div>
+        <div class="control-group">
+          <span class="card-sub" style="margin-right:4px;">Uji Cepat Simulasi:</span>
+          <button class="btn btn-sm btn-emerald" onclick="runLiveSim('lancar')">💧 Lancar</button>
+          <button class="btn btn-sm btn-amber" onclick="runLiveSim('tersumbat_sebagian')">⚠️ Sebagian</button>
+          <button class="btn btn-sm btn-danger" onclick="runLiveSim('tersumbat_berat')">🚨 Berat</button>
+          <button class="btn btn-sm btn-primary" id="btn-live-prog" onclick="runLiveProgressiveDemo()">▶ Demo Progresif + Audio</button>
+        </div>
+      </div>
+
+      <div class="grid grid-hero">
+        <div class="card status-card" id="live-status-card">
+          <div class="card-header">
+            <span class="card-title">Status Aliran Gorong-Gorong (Real-Time)</span>
+            <span class="mini-tag" id="live-latency">0.0 ms</span>
+          </div>
+          <div class="status-main">
+            <div class="beacon-ring" id="live-beacon">🎙️</div>
+            <div>
+              <div class="status-label" id="live-status-label">Siap Memantau</div>
+              <div class="status-meta-row">
+                <span class="mini-tag" id="live-confidence">Keyakinan: —</span>
+                <span class="mini-tag" id="live-consensus">Konsensus: —</span>
+                <span class="mini-tag" id="live-anomaly">OOD: Normal</span>
+              </div>
+            </div>
+          </div>
+          <div class="action-banner" id="live-action-banner">
+            Klik <strong>Mulai Mikrofon Live</strong> untuk mendeteksi aliran air pipa PVC dari laptop/HP secara langsung, atau klik <strong>▶ Demo Progresif + Audio</strong> untuk mencoba instan!
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Indeks Risiko Sumbatan (BRI)</span>
+            <span class="mini-tag" id="live-trend">Stabil</span>
+          </div>
+          <div class="gauge-wrap">
+            <svg class="gauge-svg" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="11" />
+              <circle id="risk-ring" cx="60" cy="60" r="50" fill="none" stroke="#06b6d4" stroke-width="11"
+                      stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"
+                      transform="rotate(-90 60 60)" style="transition: stroke-dashoffset 0.3s ease, stroke 0.3s ease;" />
+              <text id="risk-text" x="60" y="58" text-anchor="middle" fill="#f8fafc" font-size="24" font-weight="800" font-family="Consolas, monospace">0%</text>
+              <text x="60" y="76" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="600">RISIKO DINI</text>
+            </svg>
+            <div class="prob-list">
+              <div>
+                <div class="prob-item-head"><span>Lancar</span><span id="prob-lancar-txt">0%</span></div>
+                <div class="bar-track"><div class="bar-fill" id="prob-lancar-bar" style="width:0%;background:#10b981;"></div></div>
+              </div>
+              <div>
+                <div class="prob-item-head"><span>Tersumbat Sebagian</span><span id="prob-sebagian-txt">0%</span></div>
+                <div class="bar-track"><div class="bar-fill" id="prob-sebagian-bar" style="width:0%;background:#f59e0b;"></div></div>
+              </div>
+              <div>
+                <div class="prob-item-head"><span>Tersumbat Berat</span><span id="prob-berat-txt">0%</span></div>
+                <div class="bar-track"><div class="bar-fill" id="prob-berat-bar" style="width:0%;background:#ef4444;"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Radar Ruang Akustik 2D (Live PCA)</span>
+            <span class="card-sub">Titik putih = aliran saat ini</span>
+          </div>
+          <canvas id="canvas-pca-live" class="canvas-box" width="380" height="165"></canvas>
+        </div>
+      </div>
+
+      <div class="grid grid-3 mt-16">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Osiloskop Gelombang Suara</span>
+            <span class="mini-tag" id="live-rms-tag">-∞ dBFS</span>
+          </div>
+          <canvas id="canvas-waveform" class="canvas-box" width="420" height="150"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Mel-Spectrogram Waterfall (Live)</span>
+            <span class="card-sub">40 Hz → 7.5 kHz</span>
+          </div>
+          <canvas id="canvas-spectrogram" class="canvas-box" width="420" height="150"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Spektrum 8 Sub-Band Hidro-Akustik</span>
+            <span class="card-sub">Energi Relatif</span>
+          </div>
+          <canvas id="canvas-subbands" class="canvas-box" width="420" height="150"></canvas>
+        </div>
+      </div>
+
+      <div class="grid grid-60-40 mt-16">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🔍 Explainable AI (XAI) &amp; Telemetri Fisika Fluida</span>
+            <span class="mini-tag" id="live-quality-grade">Menunggu Sinyal</span>
+          </div>
+          <div class="metric-grid">
+            <div class="metric-box"><div class="metric-name">Spectral Centroid</div><div class="metric-val" id="m-centroid">— Hz</div></div>
+            <div class="metric-box"><div class="metric-name">Rasio LF / HF</div><div class="metric-val" id="m-lfhf">— dB</div></div>
+            <div class="metric-box"><div class="metric-name">Indeks Gurgling</div><div class="metric-val" id="m-gurgle">— %</div></div>
+            <div class="metric-box"><div class="metric-name">Indeks Pusaran</div><div class="metric-val" id="m-vortex">— %</div></div>
+            <div class="metric-box"><div class="metric-name">Fluktuasi (RMS CV)</div><div class="metric-val" id="m-rmscv">—</div></div>
+            <div class="metric-box"><div class="metric-name">SNR / Kualitas</div><div class="metric-val" id="m-snr">— dB</div></div>
+          </div>
+          <ul class="xai-list" id="live-xai-list">
+            <li>Menunggu aliran audio untuk menampilkan analisis fisika akustik secara langsung.</li>
+          </ul>
+          <div class="vote-chips" id="live-vote-chips"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">📉 Tren Risiko &amp; Log Peringatan Dini</span>
+            <span class="card-sub">EMA Smoothing Aktif</span>
+          </div>
+          <canvas id="canvas-risk-history" class="canvas-box" width="460" height="120"></canvas>
+          <div class="alert-feed mt-16" id="live-alert-feed">
+            <div class="alert-item">Belum ada peringatan dini pada sesi ini.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: STUDIO REKAM & DATASET PIPA PVC -->
+    <section id="tab-dataset" class="tab-panel">
+      <div class="grid grid-3 mb-12" id="dataset-balance-cards"></div>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🎙️ Studio Perekam Langsung Pipa PVC (Laptop / HP)</span>
+            <span class="mini-tag" id="rec-timer">00.0 dtk</span>
+          </div>
+          <div class="grid grid-2">
+            <div>
+              <label class="label" for="rec-label">1. Pilih Kondisi Pipa PVC</label>
+              <select class="select" id="rec-label">
+                <option value="lancar">💧 Lancar (0% Sumbatan)</option>
+                <option value="tersumbat_sebagian">⚠️ Tersumbat Sebagian (30-55%)</option>
+                <option value="tersumbat_berat">🚨 Tersumbat Berat (75-95%)</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" for="rec-duration">2. Durasi Otomatis</label>
+              <select class="select" id="rec-duration">
+                <option value="5">5 Detik (Cepat)</option>
+                <option value="8" selected>8 Detik (Rekomendasi)</option>
+                <option value="12">12 Detik (Kaya Variasi)</option>
+                <option value="20">20 Detik (Panjang)</option>
+              </select>
+            </div>
+          </div>
+          <div class="mt-16">
+            <label class="label" for="rec-notes">3. Catatan Eksperimen (Opsional)</label>
+            <input class="input" id="rec-notes" placeholder="Contoh: Pipa PVC 3 inch, debit sedang, sumbatan daun &amp; plastik 45%" />
+          </div>
+          <div class="vu-track"><div class="vu-fill" id="rec-vu-fill"></div></div>
+          <div class="control-group mt-16">
+            <button class="btn btn-primary" id="btn-start-record">⏺️ Rekam dari Mikrofon</button>
+            <button class="btn btn-danger" id="btn-stop-record" disabled>⏹️ Stop &amp; Simpan</button>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:18px 0;" />
+          <div class="card-title mb-12">📂 Atau Upload File Audio (.wav)</div>
+          <div class="control-group">
+            <input type="file" id="upload-wav-input" accept=".wav,audio/wav" class="input" style="max-width:290px;" />
+            <button class="btn" id="btn-upload-wav">⬆️ Upload ke Dataset</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🔇 Kalibrasi Kebisingan Lingkungan (Spectral Subtraction)</span>
+          </div>
+          <p class="card-sub mb-12">
+            Rekam 3 detik suara lingkungan saat pipa <strong>kering / tanpa aliran air</strong>. AI akan membuang bising latar ini secara adaptif langsung di browser Anda!
+          </p>
+          <div class="control-group mb-12">
+            <button class="btn btn-emerald" id="btn-cal-noise">🎙️ Rekam Noise Lingkungan (3 dtk)</button>
+            <button class="btn btn-sm btn-danger" id="btn-clear-noise">✕ Matikan Filter Noise</button>
+          </div>
+          <div class="mini-tag" id="noise-status-box">Status Noise Profile: Belum dikalibrasi</div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:18px 0;" />
+
+          <div class="card-header">
+            <span class="card-title">🧪 Generator Dataset Simulasi Fisika (Mode Demo)</span>
+          </div>
+          <p class="card-sub mb-12">
+            Hasilkan dataset simulasi fisika 3 kondisi aliran pipa PVC langsung di browser untuk demo instan, atau hapus untuk melatih murni dari rekaman pipa PVC asli tim Anda.
+          </p>
+          <div class="control-group">
+            <button class="btn btn-primary" id="btn-gen-demo">⚡ Generate 24 Klip Simulasi (8/Kelas)</button>
+            <button class="btn btn-sm btn-danger" id="btn-clear-sim">🗑️ Hapus Data Simulasi</button>
+          </div>
+          <div class="control-group mt-16">
+            <span class="card-sub">Dengarkan Contoh Suara Fisika:</span>
+            <button class="btn btn-sm" onclick="playSimAudio('lancar')">🔊 Lancar</button>
+            <button class="btn btn-sm" onclick="playSimAudio('tersumbat_sebagian')">🔊 Sebagian</button>
+            <button class="btn btn-sm" onclick="playSimAudio('tersumbat_berat')">🔊 Berat</button>
+          </div>
+          <audio id="sim-audio-player" controls style="width:100%;margin-top:10px;height:34px;"></audio>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <span class="card-title">📋 Daftar Rekaman Dataset</span>
+          <div class="control-group">
+            <select class="select" id="dataset-filter-source" style="width:auto;">
+              <option value="all">Semua Sumber</option>
+              <option value="real">Hanya Rekaman Asli PVC</option>
+              <option value="synthetic">Hanya Simulasi Demo</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kondisi</th>
+                <th>Sumber</th>
+                <th>Durasi / Jendela</th>
+                <th>Kualitas &amp; SNR</th>
+                <th>Catatan</th>
+                <th>Putar Audio</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="dataset-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AUTO-ML TRAINING & EVALUASI -->
+    <section id="tab-train" class="tab-panel">
+      <div class="card mb-12">
+        <div class="card-header">
+          <span class="card-title">🧠 Pusat Pelatihan Auto-ML Langsung di Browser (4-Model Meta-Ensemble)</span>
+          <button class="btn btn-sm btn-emerald" id="btn-download-tinyml">💾 Export TinyML C++ (.h) untuk ESP32</button>
+        </div>
+        <div class="grid grid-4">
+          <div>
+            <label class="label" for="train-source">Sumber Dataset Latih</label>
+            <select class="select" id="train-source">
+              <option value="all">Semua Data (Asli + Simulasi)</option>
+              <option value="real">Hanya Rekaman Asli PVC (Mode PKM)</option>
+              <option value="synthetic">Hanya Simulasi Demo</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="train-window">Panjang Jendela Analisis</label>
+            <select class="select" id="train-window">
+              <option value="1.0">1.0 Detik (Respons Cepat)</option>
+              <option value="1.5" selected>1.5 Detik (Optimal — Rekomendasi)</option>
+              <option value="2.0">2.0 Detik (Sangat Stabil)</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="train-aug">Augmentasi Akustik Fisika</label>
+            <select class="select" id="train-aug">
+              <option value="true" selected>Aktif (Variasi Noise &amp; Gain)</option>
+              <option value="false">Nonaktif (Data Asli Saja)</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="btn btn-primary" id="btn-train-model" style="width:100%;">🚀 Latih Model Ensemble</button>
+          </div>
+        </div>
+        <div class="card-sub mt-16" id="train-status-msg">
+          Melatih 4 arsitektur ML berbeda langsung di browser (Random Forest, Extra Trees, Deep MLP Neural Net AdamW, Softmax-Mahalanobis OOD) dengan validasi StratifiedGroupKFold anti-leakage!
+        </div>
+      </div>
+
+      <div class="grid grid-4 mb-12">
+        <div class="card"><div class="kpi-val" id="kpi-acc">—</div><div class="kpi-label">Akurasi Meta-Ensemble (OOF CV)</div></div>
+        <div class="card"><div class="kpi-val" id="kpi-f1">—</div><div class="kpi-label">Macro F1-Score (Seimbang 3 Kelas)</div></div>
+        <div class="card"><div class="kpi-val" id="kpi-windows">—</div><div class="kpi-label">Total Jendela / Fitur Fisika</div></div>
+        <div class="card"><div class="kpi-val" id="kpi-tinyml">—</div><div class="kpi-label">Akurasi TinyML Edge Distilled</div></div>
+      </div>
+
+      <div class="grid grid-60-40">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🏆 Benchmark Perbandingan Model Machine Learning</span>
+            <span class="mini-tag" id="eval-cv-badge">—</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model Arsitektur</th>
+                  <th>Akurasi</th>
+                  <th>Macro F1</th>
+                  <th>Presisi</th>
+                  <th>Recall</th>
+                  <th>Latensi</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboard-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🎯 Confusion Matrix (3×3 Out-of-Fold)</span>
+            <span class="card-sub">Baris = Aktual, Kolom = Prediksi</span>
+          </div>
+          <div class="cm-grid" id="cm-container"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-2 mt-16">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🧬 Top-12 Fitur Hidro-Akustik Paling Berpengaruh (XAI)</span>
+            <span class="card-sub">Rata-rata RandomForest + ExtraTrees</span>
+          </div>
+          <div id="fi-container"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🗺️ Peta Klaster Akustik 2D (PCA Projection)</span>
+            <span class="mini-tag" id="pca-var-tag">PC1 + PC2</span>
+          </div>
+          <canvas id="canvas-pca-eval" class="canvas-box" width="600" height="360"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: UJI BATCH & TIMELINE -->
+    <section id="tab-batch" class="tab-panel">
+      <div class="card mb-12">
+        <div class="card-header">
+          <span class="card-title">📈 Uji File Audio Panjang &amp; Analisis Lead-Time Deteksi Dini</span>
+        </div>
+        <p class="card-sub mb-12">
+          Unggah rekaman eksperimen pipa PVC (.wav) atau jalankan skenario progresif bawaan (18 detik: Lancar → Sebagian → Berat) untuk membuktikan waktu deteksi dini sebelum banjir!
+        </p>
+        <div class="control-group">
+          <input type="file" id="batch-file-input" accept=".wav,audio/wav" class="input" style="max-width:340px;" />
+          <button class="btn btn-primary" id="btn-batch-upload">🔍 Analisis File WAV</button>
+          <button class="btn btn-emerald" id="btn-batch-demo">⚡ Uji Skenario Progresif Bawaan (18 dtk)</button>
+        </div>
+      </div>
+
+      <div class="grid grid-4 mb-12">
+        <div class="card"><div class="kpi-val" id="b-early-t">—</div><div class="kpi-label">Waktu Peringatan Dini (Sebagian)</div></div>
+        <div class="card"><div class="kpi-val" id="b-crit-t">—</div><div class="kpi-label">Waktu Sumbatan Berat (Kritis)</div></div>
+        <div class="card"><div class="kpi-val" id="b-lead-t" style="color:#10b981;">—</div><div class="kpi-label">Lead-Time Mitigasi Sebelum Banjir</div></div>
+        <div class="card"><div class="kpi-val" id="b-peak-risk">—</div><div class="kpi-label">Puncak Indeks Risiko (BRI)</div></div>
+      </div>
+
+      <div class="card mb-12">
+        <div class="card-header">
+          <span class="card-title" id="batch-chart-title">Grafik Probabilitas &amp; Risiko Deteksi Dini terhadap Waktu</span>
+          <span class="card-sub">Hijau=Lancar · Kuning=Sebagian · Merah=Berat · Cyan=Indeks Risiko</span>
+        </div>
+        <canvas id="canvas-batch-timeline" class="canvas-box" width="1280" height="290"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Log Deteksi per Jendela Waktu</span></div>
+        <div class="table-wrap" style="max-height:280px;overflow-y:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu (dtk)</th><th>Status Deteksi</th><th>Risiko (BRI)</th><th>P(Lancar)</th><th>P(Sebagian)</th><th>P(Berat)</th><th>Centroid (Hz)</th><th>LF/HF (dB)</th><th>Gurgling (%)</th>
+              </tr>
+            </thead>
+            <tbody id="batch-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PANDUAN PIPA PVC & DOKUMEN PKM -->
+    <section id="tab-guide" class="tab-panel">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🛠️ Skema Rig Uji Pipa PVC &amp; Penempatan Mikrofon</span>
+            <a class="btn btn-sm btn-primary" href="https://github.com/IlhamDzulkhy/acoustidrain-pkm/blob/main/docs/DOKUMEN_PENJELASAN_PKM.md" target="_blank">📄 Baca Dokumen PKM</a>
+          </div>
+          <svg viewBox="0 0 640 280" style="width:100%;background:#050a12;border-radius:10px;border:1px solid rgba(148,163,184,0.16);">
+            <rect x="24" y="42" width="108" height="115" rx="8" fill="#0f2942" stroke="#38bdf8" stroke-width="2" />
+            <rect x="28" y="72" width="100" height="81" rx="4" fill="rgba(6,182,212,0.32)" />
+            <text x="78" y="62" fill="#e0f2fe" font-size="11" font-weight="700" text-anchor="middle">Sumber Air / Kran</text>
+            <text x="78" y="118" fill="#7dd3fc" font-size="10" text-anchor="middle">Debit Stabil</text>
+            <polygon points="132,115 510,152 510,196 132,159" fill="#1e293b" stroke="#94a3b8" stroke-width="2.5" />
+            <polygon points="132,135 510,172 510,194 132,157" fill="rgba(14,165,233,0.45)" />
+            <text x="235" y="114" fill="#cbd5e1" font-size="11" font-weight="700">Pipa PVC 2–3 Inch (Panjang 1–1.5 m, Kemiringan 5–10°)</text>
+            <ellipse cx="330" cy="166" rx="22" ry="15" fill="rgba(245,158,11,0.75)" stroke="#fbbf24" stroke-width="2" />
+            <text x="330" y="218" fill="#fcd34d" font-size="11" font-weight="700" text-anchor="middle">Zona Uji Sumbatan</text>
+            <text x="330" y="233" fill="#94a3b8" font-size="9.5" text-anchor="middle">(0% · 40% · 80% Penampang)</text>
+            <rect x="378" y="118" width="44" height="24" rx="5" fill="#0891b2" stroke="#67e8f9" stroke-width="2" />
+            <text x="400" y="134" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">MIC</text>
+            <line x1="400" y1="142" x2="400" y2="155" stroke="#67e8f9" stroke-width="2" stroke-dasharray="3,2" />
+            <line x1="422" y1="130" x2="485" y2="74" stroke="#38bdf8" stroke-width="2" />
+            <rect x="485" y="38" width="132" height="72" rx="8" fill="#111c32" stroke="#10b981" stroke-width="2" />
+            <text x="551" y="63" fill="#6ee7b7" font-size="11" font-weight="700" text-anchor="middle">Laptop / HP Browser</text>
+            <text x="551" y="80" fill="#cbd5e1" font-size="9.5" text-anchor="middle">AcoustiDrain Live AI</text>
+            <text x="551" y="95" fill="#94a3b8" font-size="9" text-anchor="middle">DSP + 4-Model Ensemble</text>
+            <rect x="520" y="182" width="90" height="72" rx="6" fill="#0f2942" stroke="#38bdf8" stroke-width="2" />
+            <text x="565" y="222" fill="#7dd3fc" font-size="10" text-anchor="middle">Bak Penampung</text>
+          </svg>
+          <div class="guide-step mt-16">
+            <h4>💡 Trik Akustik Anti-Air Paling Ampuh untuk PKM</h4>
+            <p>
+              Tempelkan mikrofon clip-on/USB/HP secara rapat pada <strong>dinding luar pipa PVC bagian hilir</strong> (5–15 cm sesudah zona sumbatan) menggunakan lakban busa/karet tipis. Dinding PVC menghantarkan getaran akustik 50 Hz – 6 kHz dengan jernih sementara mikrofon tetap <strong>100% kering</strong> dan teredam dari suara bising ruangan!
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">🧪 SOP Eksperimen 3 Kondisi &amp; Penggunaan Web Live</span>
+            <a class="btn btn-sm" href="https://github.com/IlhamDzulkhy/acoustidrain-pkm" target="_blank">💻 Repo GitHub</a>
+          </div>
+          <div class="guide-step">
+            <h4>Langkah 1: Siapkan 3 Kondisi Sumbatan Pipa PVC</h4>
+            <ul>
+              <li><strong>Lancar (0%):</strong> Pipa bersih, aliran air kontinyu.</li>
+              <li><strong>Tersumbat Sebagian (~35–55%):</strong> Jaring/daun/plastik memicu pusaran (*vortex*) &amp; percikan.</li>
+              <li><strong>Tersumbat Berat (~75–90%):</strong> Gumpalan plastik/spons hingga aliran tercekik &amp; muncul bunyi *gurgling* ("glug-glug").</li>
+            </ul>
+          </div>
+          <div class="guide-step">
+            <h4>Langkah 2: Rekam &amp; Latih AI Langsung dari Web Ini!</h4>
+            <ul>
+              <li>Buka tab <strong>Rekam &amp; Dataset PVC</strong> → klik <em>Rekam Noise Lingkungan (3 dtk)</em> saat air mati.</li>
+              <li>Rekam <strong>4–8 klip × 8 detik</strong> untuk tiap kondisi (variasikan debit air kecil/sedang/deras).</li>
+              <li>Buka tab <strong>Latih &amp; Evaluasi AI</strong> → pilih <em>Hanya Rekaman Asli PVC</em> → klik <strong>Latih Model Ensemble</strong> (selesai dalam hitungan detik langsung di browser!).</li>
+            </ul>
+          </div>
+          <div class="guide-step">
+            <h4>Langkah 3: Demo Real-Time di Depan Dosen / Juri</h4>
+            <ul>
+              <li>Buka tab <strong>Live Monitoring</strong> → klik <strong>Mulai Mikrofon Live</strong> — bekerja langsung di Laptop maupun HP melalui HTTPS GitHub Pages!</li>
+              <li>Tunjukkan <em>Indeks Risiko (BRI)</em>, <em>Mel-Spectrogram</em>, <em>Radar PCA 2D</em>, dan <em>Explainable AI</em> bereaksi sebelum air meluap!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+  <script src="./engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
