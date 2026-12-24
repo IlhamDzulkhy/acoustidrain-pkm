@@ -4,6 +4,19 @@
 
 > *Mendeteksi penyebab sebelum banjir (sumbatan dini), bukan sekadar memantau ketinggian air.*
 
+---
+
+## 🌐 COBA LANGSUNG DI BROWSER (1 KLIK — TANPA INSTALL!)
+
+👉 **Buka Live Web App (Laptop & HP):** **[https://ilhamdzulkhy.github.io/acoustidrain-pkm/](https://ilhamdzulkhy.github.io/acoustidrain-pkm/)**
+
+Tim PKM & dosen cukup klik link di atas dari Chrome / Edge / Safari (Laptop maupun HP):
+- ✅ **100% Berjalan Langsung di Browser** (DSP Radix-2 FFT 74 fitur hidro-akustik + **4-Model Meta-Ensemble AI** + Live Mel-Spectrogram + Radar PCA 2D + XAI + Export TinyML C++ ESP32).
+- ✅ **Mikrofon Live via HTTPS** — langsung klik **🎙️ Mulai Mikrofon Live** atau **▶ Demo Progresif + Audio**.
+- ✅ **Rekam Pipa PVC & Latih AI Langsung dari Web** — rekam 3 kondisi (`Lancar`, `Tersumbat Sebagian`, `Tersumbat Berat`) di tab *Rekam & Dataset PVC*, lalu latih ulang model AI di browser hanya dalam hitungan detik!
+
+---
+
 ```mermaid
 flowchart LR
     A["Pipa PVC + Mikrofon\n(16 kHz Audio Stream)"] --> B["Adaptive DSP\nBandpass 40Hz-7.5kHz\nSpectral Subtraction\nSilence Gate"]
@@ -14,7 +27,9 @@ flowchart LR
 
 ---
 
-## ⚡ Cara Coba Cepat (Untuk Anggota Tim & Dosen)
+## ⚡ Cara Coba Versi Lokal Lengkap (Python 5-Model + Generator Laporan Word `.docx`)
+
+Jika ingin menjalankan versi server lokal (5-Model Meta-Ensemble termasuk SVM-RBF & Gradient Boosting + penyimpanan permanen + generator laporan Word `.docx` & grafik 300 DPI):
 
 ### Opsi A — Windows (Paling Mudah, 1 Klik!)
 1. Clone repo ini atau klik **Code → Download ZIP** lalu ekstrak:
@@ -106,9 +121,14 @@ acoustidrain-pkm/
 │   ├── batch_analyzer.py         # Analisis timeline file panjang & Lead-Time Deteksi Dini
 │   └── server.py                 # Backend FastAPI + WebSocket Streaming (/ws/live)
 ├── web/
-│   ├── index.html                # Studio Web Offline-Ready (5 Tab Interaktif)
+│   ├── index.html                # Studio Web Lokal (terhubung ke FastAPI WebSocket)
 │   ├── styles.css                # Tema Command Center Hidro-Akustik
 │   └── app.js                    # Web Audio API Mic + WAV Encoder + Live Canvas Charts
+├── web-static/                   # Versi 100% Client-Side (di-deploy ke branch gh-pages)
+│   ├── index.html                # Web App Live GitHub Pages (zero backend)
+│   ├── styles.css                # Tema Command Center Hidro-Akustik
+│   ├── engine.js                 # Pure-JS DSP (74 fitur) + 4-Model Meta-Ensemble + TinyML
+│   └── app.js                    # Controller Live Mic, Rekam PVC, Latih AI & Batch Timeline
 ├── docs/DOKUMEN_PENJELASAN_PKM.md # Dokumen penjelasan teknis & konsep PKM lengkap
 ├── exports/acoustidrain_tinyml.h # Header C++ TinyML untuk ESP32/Arduino
 ├── scripts/generate_pkm_docs.py  # Generator grafik 300 DPI & dokumen Word (.docx)
