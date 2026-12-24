@@ -1,0 +1,21 @@
+# Virtual environments & Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# Matplotlib / local temp caches
+data/.mplcache/
+*.log
+.DS_Store
+Thumbs.db
+
+# Ignore large generated WAV recordings & active noise calibration by default
+# (run_app.py automatically generates demo simulation clips on first run;
+#  remove these lines if your team wants to version-control real PVC .wav clips)
+data/recordings/**/*.wav
+data/dataset_index.json
+data/noise_profiles/*.npz
